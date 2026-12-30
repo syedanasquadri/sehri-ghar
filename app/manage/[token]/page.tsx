@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteDish, saveDish, saveKitchen, setDishAvailable, setTakingOrders } from "@/app/actions";
 import { CopyButton, DishForm, KitchenForm, Submit } from "@/components/forms";
 import { db } from "@/lib/db";
+import { GUIDES, guidePath, LANGS } from "@/lib/fssai";
 import { SITE_NAME, url } from "@/lib/site";
 import { count } from "@/lib/text";
 
@@ -60,6 +62,15 @@ export default async function Manage({ params, searchParams }: Props) {
                 ? "We check every kitchen before customers see it."
                 : "Add your FSSAI number below. We need it before customers can see your kitchen."}
           </p>
+          {k.status === "PENDING" && !k.fssai && (
+            <div className="row">
+              {LANGS.map((l) => (
+                <Link key={l} className="btn plain" href={guidePath(l)} lang={l} target="_blank">
+                  {GUIDES[l].title}
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

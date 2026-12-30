@@ -36,6 +36,7 @@ Open http://localhost:3000. The admin page is at `/admin`.
 | `/order/[slug]` | Opens WhatsApp with a ready message |
 | `/list` | A family lists its kitchen, free |
 | `/manage/[token]` | The family's private page to add and change dishes |
+| `/fssai`, `/fssai/hi`, `/fssai/ur` | How to get an FSSAI number. The text is in `lib/fssai.ts` |
 | `/admin` | Approve, hide or delete kitchens, and add areas |
 
 - A new kitchen is hidden until an admin approves it, and it can't be approved without an FSSAI number.

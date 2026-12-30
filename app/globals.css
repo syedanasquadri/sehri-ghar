@@ -6,7 +6,8 @@
   --dawn: #f6a55b;
   --go: #2c6b2f;
   --stop: #a3271b;
-  --head: "Baloo 2", "Hind", system-ui, sans-serif;
+  --body: "Hind", "Noto Naskh Arabic", system-ui, sans-serif;
+  --head: "Baloo 2", var(--body);
 }
 
 *,
@@ -18,7 +19,7 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--night);
-  font: 400 17px/1.5 "Hind", system-ui, sans-serif;
+  font: 400 17px/1.5 var(--body);
   overflow-wrap: anywhere;
 }
 h1,
@@ -174,7 +175,7 @@ a {
   border-radius: 14px;
   background: var(--dawn);
   color: #2a1503;
-  font: 600 17px/1.2 "Hind", sans-serif;
+  font: 600 17px/1.2 var(--body);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -477,4 +478,49 @@ details > form + form {
   background: #ddf3d8;
   color: #17401b;
   font-weight: 600;
+}
+
+.lang[aria-current] {
+  background: var(--night);
+  color: #fff;
+}
+[dir="rtl"] {
+  line-height: 1.8;
+}
+[dir="rtl"] :is(h1, h2, h3) {
+  line-height: 1.5;
+}
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline-start: 22px;
+  list-style: disc;
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding: 16px 16px 16px;
+  padding-inline-start: 64px;
+  border-radius: 18px;
+  background: #fff;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--dawn);
+  color: #2a1503;
+  font: 700 19px/36px var(--head);
+  text-align: center;
 }

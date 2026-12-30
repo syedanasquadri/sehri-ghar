@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "@fontsource/baloo-2/latin-700.css";
-import "@fontsource/hind/latin-400.css";
-import "@fontsource/hind/latin-600.css";
+// These hold Latin and Hindi letters. The browser downloads only the ones a page uses.
+import "@fontsource/hind/400.css";
+import "@fontsource/hind/600.css";
+import "@fontsource/noto-naskh-arabic/400.css";
+import "@fontsource/noto-naskh-arabic/700.css";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -36,7 +39,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <p>
               {SITE_NAME} is a free listing site. Families cook and sell their own food. You order from them and pay them directly.
             </p>
-            <Link href="/privacy">Privacy and safety</Link>
+            <nav className="row" aria-label="Help">
+              <Link href="/fssai">How to get an FSSAI number</Link>
+              <Link href="/privacy">Privacy and safety</Link>
+            </nav>
           </div>
         </footer>
       </body>

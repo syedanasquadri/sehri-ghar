@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
+import { guidePath, LANGS } from "@/lib/fssai";
 import { url } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: url("/") },
     { url: url("/list") },
+    ...LANGS.map((l) => ({ url: url(guidePath(l)) })),
     ...[...lists].map(([path, lastModified]) => ({ url: url(path), lastModified })),
     ...kitchens.map((k) => ({ url: url(`/kitchen/${k.slug}`), lastModified: k.updatedAt })),
   ];

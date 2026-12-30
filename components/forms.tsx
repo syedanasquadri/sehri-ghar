@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form";
@@ -17,14 +18,14 @@ export function Submit({ children, className = "btn" }: { children: React.ReactN
   );
 }
 
-type FieldProps = { name: string; label: string; hint?: string; values: Values } & React.InputHTMLAttributes<HTMLInputElement>;
+type FieldProps = { name: string; label: string; hint?: React.ReactNode; values: Values } & React.InputHTMLAttributes<HTMLInputElement>;
 
 function Field({ name, label, hint, values, ...input }: FieldProps) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} name={name} defaultValue={values[name]} aria-describedby={hint && `${id}-hint`} {...input} />
+      <input id={id} name={name} defaultValue={values[name]} aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
       {hint && <small id={`${id}-hint`}>{hint}</small>}
     </div>
   );
@@ -70,7 +71,22 @@ function KitchenFields({ values }: { values: Values }) {
 
 function FssaiField({ values }: { values: Values }) {
   return (
-    <Field name="fssai" label="FSSAI number" values={values} inputMode="numeric" maxLength={20} placeholder="14 digits" hint="Needed before your listing goes live. If you don't have it yet, save now and add it later." />
+    <Field
+      name="fssai"
+      label="FSSAI number"
+      values={values}
+      inputMode="numeric"
+      maxLength={20}
+      placeholder="14 digits"
+      hint={
+        <>
+          Needed before your listing goes live. If you don't have it yet, save now and add it later.{" "}
+          <Link href="/fssai" target="_blank">
+            How to get it
+          </Link>
+        </>
+      }
+    />
   );
 }
 
