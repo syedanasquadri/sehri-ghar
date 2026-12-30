@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Handover {
+  PICKUP
+  DELIVERY
+  BOTH
+}
+
+enum Status {
+  PENDING
+  LIVE
+  HIDDEN
+}
+
+model Area {
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String
+  city     String
+  citySlug String
+  kitchens Kitchen[]
+
+  @@unique([citySlug, slug])
+}
+
+model Kitchen {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique // never changes, so shared links and Google results keep working
+  editToken    String   @unique // whoever has the /manage link can edit the kitchen
+  name         String
+  phone        String   @unique // 10 digits, never printed on a page
+  fssai        String?
+  areaId       Int
+  area         Area     @relation(fields: [areaId], references: [id])
+  about        String   @default("")
+  handover     Handover
+  takingOrders Boolean  @default(true)
+  status       Status   @default(PENDING)
+  dishes       Dish[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([areaId, status])
+}
+
+model Dish {
+  id        Int     @id @default(autoincrement())
+  kitchenId Int
+  kitchen   Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  name      String
+  about     String  @default("")
+  price     Int
+  veg       Boolean
+  available Boolean @default(true)
+
+  @@index([kitchenId])
+}
