@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { saveReview } from "@/app/actions";
+import { Gallery } from "@/components/client";
 import { ReviewForm } from "@/components/forms";
-import { areaPath, Crumbs, JsonLd, Photo, ratingText } from "@/components/ui";
+import { areaPath, Crumbs, JsonLd, ratingText } from "@/components/ui";
 import { getContact, getKitchen, getReviews } from "@/lib/queries";
 import { getUser, hasAccess } from "@/lib/session";
 import { ACCESS_PRICE, SITE_NAME, url } from "@/lib/site";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: `/kitchen/${slug}`,
-      images: k.photo ? [`/photo/${k.id}?v=${k.photo.version.getTime()}`] : undefined,
+      images: k.photos.slice(0, 1).map((p) => `/photo/${p.id}`),
     },
   };
 }
@@ -80,7 +81,7 @@ export default async function KitchenPage({ params }: Props) {
           "@type": "FoodEstablishment",
           name: k.name,
           url: url(`/kitchen/${slug}`),
-          image: k.photo ? url(`/photo/${k.id}?v=${k.photo.version.getTime()}`) : undefined,
+          image: k.photos.length ? k.photos.map((p) => url(`/photo/${p.id}`)) : undefined,
           servesCuisine: "Indian",
           address: { "@type": "PostalAddress", streetAddress: k.area.name, addressLocality: k.area.city, addressCountry: "IN" },
           aggregateRating: k.reviews
@@ -105,7 +106,7 @@ export default async function KitchenPage({ params }: Props) {
           <a href="#reviews">{ratingText(k)}</a>
         </p>
       )}
-      <Photo kitchen={k} large />
+      <Gallery photos={k.photos.map((p) => `/photo/${p.id}`)} name={k.name} />
 
       {open ? (
         <Contact id={k.id} name={k.name} />

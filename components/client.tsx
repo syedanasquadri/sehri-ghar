@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { finishPayment, payForAccess, payForListing } from "@/app/actions";
 import { SITE_NAME } from "@/lib/site";
@@ -214,5 +214,71 @@ export function CopyButton({ text }: { text: string }) {
     <button type="button" className="btn o" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
       {copied ? "Copied" : "Copy link"}
     </button>
+  );
+}
+
+const TILES = 5;
+
+/** The photos on a kitchen's page. Any photo opens a large view that people can swipe through. */
+export function Gallery({ photos, name }: { photos: string[]; name: string }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  if (!photos.length) return null;
+  const more = photos.length - TILES;
+
+  const go = (i: number, behavior: ScrollBehavior = "smooth") =>
+    strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior });
+  const open = (i: number) => {
+    box.current?.showModal();
+    setAt(i);
+    go(i, "instant");
+  };
+  return (
+    <>
+      <div className="shots" data-n={Math.min(photos.length, TILES)}>
+        {photos.slice(0, TILES).map((src, i) => (
+          <button type="button" key={src} onClick={() => open(i)} aria-label={`Open photo ${i + 1} of ${photos.length}`}>
+            <img src={src} alt={`Food from ${name}, photo ${i + 1}`} />
+            {i === TILES - 1 && more > 0 && <span>+{more} more</span>}
+          </button>
+        ))}
+      </div>
+      <dialog
+        ref={box}
+        className="view"
+        aria-label={`Photos of ${name}`}
+        onKeyDown={(e) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          go(at + step);
+        }}
+      >
+        <p>
+          <span>
+            {at + 1} of {photos.length}
+          </span>
+          <button type="button" className="btn o" onClick={() => box.current?.close()}>
+            Close
+          </button>
+        </p>
+        <div ref={strip} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+          {photos.map((src, i) => (
+            <img key={src} src={src} alt={`Food from ${name}, photo ${i + 1}`} loading="lazy" />
+          ))}
+        </div>
+        {photos.length > 1 && (
+          <p>
+            <button type="button" className="btn o" disabled={at === 0} onClick={() => go(at - 1)}>
+              Previous
+            </button>
+            <button type="button" className="btn o" disabled={at === photos.length - 1} onClick={() => go(at + 1)}>
+              Next
+            </button>
+          </p>
+        )}
+      </dialog>
+    </>
   );
 }

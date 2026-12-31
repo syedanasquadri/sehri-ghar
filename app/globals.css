@@ -319,13 +319,6 @@ footer p + p {
   text-align: center;
   object-fit: cover;
 }
-.pic.large {
-  width: 100%;
-  max-width: 420px;
-  height: auto;
-  max-height: 320px;
-  margin: 12px 0;
-}
 .act {
   text-align: right;
 }
@@ -354,6 +347,108 @@ footer p + p {
 }
 
 /* Kitchen page */
+.shots {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  grid-auto-rows: 130px;
+  gap: 4px;
+  max-width: 640px;
+  margin: 12px 0;
+}
+.shots button {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  cursor: pointer;
+}
+.shots button:first-child {
+  grid-row: span 2;
+}
+.shots[data-n="1"] {
+  grid-template-columns: minmax(0, 420px);
+}
+.shots[data-n="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.shots[data-n="2"] button {
+  grid-row: span 2;
+}
+.shots[data-n="3"] {
+  grid-template-columns: 2fr 1fr;
+}
+.shots[data-n="4"] button:last-child {
+  grid-column: span 2;
+}
+.shots img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shots span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font: bold 16px Arial, sans-serif;
+}
+.view {
+  width: min(900px, 100vw);
+  max-width: none;
+  max-height: none;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.view::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+.view p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.view div {
+  display: flex;
+  margin: 10px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.view img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: min(65vh, 620px);
+  object-fit: contain;
+  scroll-snap-align: center;
+}
+.mine {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+.mine img {
+  display: block;
+  width: 100%;
+  height: 110px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.mine li > * + * {
+  margin-top: 6px;
+}
+.mine .link,
+.mine b {
+  padding: 5px 0;
+  font-size: 15px;
+}
+.mine b {
+  display: block;
+}
 table {
   width: 100%;
   margin: 16px 0;
@@ -479,9 +574,12 @@ main .w > p + p {
   .row {
     grid-template-columns: 72px minmax(0, 1fr);
   }
-  .pic:not(.large) {
+  .pic {
     width: 72px;
     height: 72px;
+  }
+  .shots {
+    grid-auto-rows: 100px;
   }
   .act {
     grid-column: 1 / -1;

@@ -48,7 +48,7 @@ The code is not tied to one host. On Netlify, import this repo, add every variab
 | `/kitchen/[slug]` | Menu and reviews, and contact details for customers who have paid |
 | `/pay` | Google sign-in and the ₹199 payment |
 | `/list` | A family fills in its details |
-| `/manage/[token]` | The family's private page: pay ₹299, add a photo, change the menu |
+| `/manage/[token]` | The family's private page: pay ₹299, add up to 10 photos, change the menu |
 | `/admin` | Approve, hide or delete kitchens, delete reviews, add areas, see totals |
 
 ## Rules worth knowing
@@ -56,5 +56,6 @@ The code is not tied to one host. On Netlify, import this repo, add every variab
 - **Prices** and the season's end date are in `lib/site.ts`. The date can also be set with `NEXT_PUBLIC_SEASON_END`.
 - **Phone numbers and exact places** come only from `getContact()` in `lib/queries.ts`. Call it only after `hasAccess()`.
 - **Payments** are marked as paid in one place, `markPaid()` in `lib/payments.ts`, and only after Razorpay's signature is checked. The browser and the webhook can both report the same payment safely.
+- **Photos** are shrunk in the browser and kept in the database, up to 10 for each kitchen (`MAX_PHOTOS` in `lib/site.ts`). At about 100 to 200 KB each, a full kitchen can take up to 2 MB, so watch the size on a free database.
 - **Distances** are rounded, so nobody can use them to find a home.
 - **Families** have no password. Their `/manage` link is the key. If they lose it, open the kitchen from `/admin` and send the link again.

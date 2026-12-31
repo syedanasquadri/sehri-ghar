@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { addArea, deleteKitchen, deleteReview, logout, setStatus } from "@/app/actions";
 import { Submit } from "@/components/client";
 import { db } from "@/lib/db";
+import { photoOrder } from "@/lib/queries";
 import { requireAdmin } from "@/lib/session";
 import { FOOD, HANDOVER } from "@/lib/text";
 
@@ -19,7 +20,7 @@ export default async function Admin() {
   const [kitchens, paid, reviews] = await Promise.all([
     db.kitchen.findMany({
       orderBy: { createdAt: "desc" },
-      include: { area: true, dishes: { orderBy: { id: "asc" } }, payments: { where: { paidAt: { not: null } } } },
+      include: { area: true, dishes: { orderBy: { id: "asc" } }, photos: { orderBy: photoOrder, select: { id: true } }, payments: { where: { paidAt: { not: null } } } },
     }),
     db.payment.groupBy({ by: ["kind"], where: { paidAt: { not: null } }, _count: true, _sum: { rupees: true } }),
     db.review.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { user: true, kitchen: { select: { name: true } } } }),
@@ -85,6 +86,15 @@ export default async function Admin() {
                   <p className="g">
                     {FOOD[k.food]} | {HANDOVER[k.handover]} {k.timing && `| ${k.timing}`}
                   </p>
+                  {k.photos.length > 0 && (
+                    <p className="btns">
+                      {k.photos.map((p, i) => (
+                        <a key={p.id} href={`/photo/${p.id}?key=${k.editToken}`} target="_blank" rel="noopener noreferrer">
+                          <img className="pic" src={`/photo/${p.id}?key=${k.editToken}`} alt={`${k.name}, photo ${i + 1}`} loading="lazy" />
+                        </a>
+                      ))}
+                    </p>
+                  )}
                   {k.payments.map((p) => (
                     <p className="g" key={p.id}>
                       Paid ₹{p.rupees}, Razorpay {p.paymentId}

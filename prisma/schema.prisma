@@ -60,7 +60,7 @@ model Kitchen {
   status       Status    @default(UNPAID)
   paidUntil    DateTime?
   dishes       Dish[]
-  photo        Photo?
+  photos       Photo[]
   reviews      Review[]
   payments     Payment[]
   createdAt    DateTime  @default(now())
@@ -81,10 +81,13 @@ model Dish {
 
 /// Kept apart from Kitchen so lists never load the picture itself.
 model Photo {
-  kitchenId Int      @id
-  kitchen   Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  id        Int     @id @default(autoincrement())
+  kitchenId Int
+  kitchen   Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
   data      Bytes
-  version   DateTime @updatedAt
+  main      Boolean @default(false) // the family's chosen main photo; without one, the oldest is used
+
+  @@index([kitchenId])
 }
 
 model User {

@@ -14,7 +14,7 @@ export default function Privacy() {
       <h1>Privacy</h1>
       <h2>If you list your kitchen</h2>
       <ul className="points">
-        <li>Everyone can see your kitchen name, area, dishes, prices, photo and reviews.</li>
+        <li>Everyone can see your kitchen name, area, dishes, prices, photos and reviews.</li>
         <li>Only customers who have paid can see your name and phone number.</li>
         <li>They can also see your exact location, unless you remove that tick on your form. Everyone else sees only an approximate distance.</li>
       </ul>

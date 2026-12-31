@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useId, useState } from "react";
 import type { FormState } from "@/lib/form";
 import { FOOD, HANDOVER } from "@/lib/text";
@@ -110,37 +111,46 @@ export function EditForm({ action, start }: { action: Action; start: Values }) {
   );
 }
 
-export function PhotoForm({ action }: { action: Action }) {
+export function PhotoForm({ add, room }: { add: (form: FormData) => Promise<{ error: string }>; room: number }) {
   const id = useId();
-  const [problem, setProblem] = useState("");
-  const [state, submit] = useActionState(
-    async (last: FormState, form: FormData) => {
-      setProblem("");
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const upload = async (input: HTMLInputElement) => {
+    const files = [...(input.files ?? [])];
+    const problems = files.length > room ? [`Only ${room} more could be added, so the rest were left out.`] : [];
+    const chosen = files.slice(0, room);
+    setErrors([]);
+    for (const [i, file] of chosen.entries()) {
+      setBusy(`Adding photo ${i + 1} of ${chosen.length}...`);
       try {
-        const file = form.get("photo");
-        if (file instanceof File && file.size) form.set("photo", await shrink(file));
+        const form = new FormData();
+        form.set("photo", await shrink(file));
+        const { error } = await add(form);
+        if (error) problems.push(`${file.name}: ${error}`);
       } catch {
-        setProblem("This photo could not be opened. Please try another one.");
-        return last;
+        problems.push(`${file.name}: this photo could not be added. Please try again.`);
       }
-      return action(last, form);
-    },
-    { error: "", values: {}, tries: 0 },
-  );
-  const error = problem || state.error;
+    }
+    input.value = "";
+    setBusy("");
+    setErrors(problems);
+    router.refresh();
+  };
   return (
-    <form action={submit} className="f">
-      <div className="field">
-        <label htmlFor={id}>Choose a photo of your food</label>
-        <input id={id} type="file" name="photo" accept="image/*" required />
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+    <div className="f field">
+      <label htmlFor={id}>Add photos</label>
+      <input id={id} type="file" accept="image/*" multiple disabled={!!busy} onChange={(e) => upload(e.currentTarget)} />
+      <small role="status">{busy || `You can choose many photos together. ${room} more can be added.`}</small>
+      {errors.length > 0 && (
+        <div className="error" role="alert">
+          {errors.map((e) => (
+            <p key={e}>{e}</p>
+          ))}
+        </div>
       )}
-      <Submit>Save photo</Submit>
-    </form>
+    </div>
   );
 }
 
