@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { deleteDish, saveDish, saveKitchen, setDishAvailable, setTakingOrders } from "@/app/actions";
-import { CopyButton, DishForm, KitchenForm, Submit } from "@/components/forms";
+import { saveKitchen, savePhoto } from "@/app/actions";
+import { CopyButton, PayButton } from "@/components/client";
+import { EditForm, PhotoForm } from "@/components/forms";
 import { db } from "@/lib/db";
-import { SITE_NAME, url } from "@/lib/site";
-import { count } from "@/lib/text";
+import { LISTING_PRICE, seasonEndText, SITE_NAME, url } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Your kitchen",
@@ -12,108 +12,107 @@ export const metadata: Metadata = {
   referrer: "no-referrer", // the address holds the family's private key
 };
 
-type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ done?: string }> };
+type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ saved?: string }> };
 
 export default async function Manage({ params, searchParams }: Props) {
   const { token } = await params;
-  const { done } = await searchParams;
+  const { saved } = await searchParams;
   const k = await db.kitchen.findUnique({
     where: { editToken: token },
-    include: { area: true, dishes: { orderBy: { id: "asc" } } },
+    include: { area: true, dishes: { orderBy: { id: "asc" } }, photo: true },
   });
   if (!k) notFound();
 
   const link = url(`/manage/${token}`);
   const page = url(`/kitchen/${k.slug}`);
-  const saveText = encodeURIComponent(`My private ${SITE_NAME} link. Don't share it: ${link}`);
-  const shareText = encodeURIComponent(`Order home-cooked sehri from ${k.name}: ${page}`);
+  const wa = (text: string, phone = "") => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 
   return (
-    <div className="wrap page narrow">
+    <>
       <h1>{k.name}</h1>
-      {done === "joined" && <p className="good">Your kitchen is saved. Now keep your private link safe.</p>}
-      {done === "saved" && <p className="good">Saved.</p>}
+      <p className="g">
+        {k.area.name}, {k.area.city}
+      </p>
+      {saved && <p className="got">Saved.</p>}
 
-      {k.status === "LIVE" ? (
-        <section className="box">
-          <h2>Your page is live</h2>
-          <p>Share it on your WhatsApp status and in your groups.</p>
-          <div className="row">
-            <a className="btn wa" href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noopener noreferrer">
+      {k.status === "UNPAID" && (
+        <section className="pay">
+          <h2>Last step: pay to list your kitchen</h2>
+          <p className="big">₹{LISTING_PRICE}</p>
+          <p>One payment. Your listing stays until {seasonEndText}.</p>
+          <PayButton token={token} about={`List ${k.name}`} next={`/manage/${token}`} name={k.ownerName} phone={`+91${k.phone}`}>
+            Pay ₹{LISTING_PRICE}
+          </PayButton>
+        </section>
+      )}
+      {k.status === "PENDING" && (
+        <section className="got">
+          <h2>Payment received</h2>
+          <p>We check every kitchen before customers see it. You don&apos;t need to do anything now.</p>
+        </section>
+      )}
+      {k.status === "LIVE" && (
+        <section className="got">
+          <h2>Your kitchen is listed</h2>
+          <p>Share your page on your WhatsApp status and in your groups.</p>
+          <p className="btns">
+            <a className="btn" href={wa(`Order home food from ${k.name}: ${page}`)} target="_blank" rel="noopener noreferrer">
               Share on WhatsApp
             </a>
-            <a className="btn plain" href={page}>
+            <a className="btn o" href={page}>
               See my page
             </a>
-          </div>
-          <form action={setTakingOrders.bind(null, token, !k.takingOrders)}>
-            <Submit className={k.takingOrders ? "btn stop" : "btn"}>{k.takingOrders ? "Stop orders for now" : "Take orders again"}</Submit>
-          </form>
-        </section>
-      ) : (
-        <section className="box">
-          <h2>{k.status === "HIDDEN" ? "Your page is hidden" : "Waiting for approval"}</h2>
-          <p>
-            {k.status === "HIDDEN"
-              ? `${SITE_NAME} has hidden this kitchen. Customers can't see it now.`
-              : k.fssai
-                ? "We check every kitchen before customers see it."
-                : "Add your FSSAI number below. We need it before customers can see your kitchen."}
           </p>
+        </section>
+      )}
+      {k.status === "HIDDEN" && (
+        <section className="pay">
+          <h2>Your kitchen is not shown now</h2>
+          <p>Please contact us to know why.</p>
         </section>
       )}
 
       <section className="box">
-        <h2>Your private link</h2>
-        <p>This link opens this page. Anyone who has it can change your food, so save it and don't share it.</p>
-        <div className="row">
-          <a className="btn wa" href={`https://wa.me/91${k.phone}?text=${saveText}`} target="_blank" rel="noopener noreferrer">
-            Save it in my WhatsApp
-          </a>
-          <CopyButton text={link} />
+        <h2>Save your private link</h2>
+        <div className="in">
+          <p>Use this link to change your food, prices or photo. Anyone who has it can change your listing, so don&apos;t share it.</p>
+          <p className="btns">
+            <a className="btn" href={wa(`My private ${SITE_NAME} link. Don't share it: ${link}`, `91${k.phone}`)} target="_blank" rel="noopener noreferrer">
+              Save it in my WhatsApp
+            </a>
+            <CopyButton text={link} />
+          </p>
         </div>
       </section>
 
-      <section>
-        <h2>Your dishes ({count(k.dishes.length, "dish", "dishes")})</h2>
-        <ul className="edit">
-          {k.dishes.map((d) => (
-            <li key={d.id}>
-              <div className="line">
-                <span>
-                  <strong>{d.name}</strong>, ₹{d.price}
-                </span>
-                <span className={d.available ? "open" : "shut"}>{d.available ? "On the menu" : "Off the menu"}</span>
-              </div>
-              <div className="row">
-                <form action={setDishAvailable.bind(null, token, d.id, !d.available)}>
-                  <Submit className="btn plain">{d.available ? "Take off menu" : "Put on menu"}</Submit>
-                </form>
-                <details>
-                  <summary className="btn plain">Change</summary>
-                  <DishForm
-                    action={saveDish.bind(null, token, d.id)}
-                    start={{ dish: d.name, price: String(d.price), food: d.veg ? "veg" : "nonveg", dishAbout: d.about }}
-                    button="Save dish"
-                  />
-                  <form action={deleteDish.bind(null, token, d.id)}>
-                    <Submit className="btn stop">Delete {d.name}</Submit>
-                  </form>
-                </details>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <details className="box" open={k.dishes.length === 0}>
-          <summary className="btn">Add another dish</summary>
-          <DishForm action={saveDish.bind(null, token, null)} button="Add dish" />
-        </details>
+      <section className="box">
+        <h2>Food photo</h2>
+        <div className="in">
+          {k.photo && (
+            <img className="pic large" src={`data:image/jpeg;base64,${Buffer.from(k.photo.data).toString("base64")}`} alt="Your food" />
+          )}
+          <PhotoForm action={savePhoto.bind(null, token)} />
+        </div>
       </section>
 
       <section className="box">
-        <h2>Your kitchen</h2>
-        <KitchenForm action={saveKitchen.bind(null, token)} start={{ handover: k.handover, about: k.about }} needsFssai={!k.fssai} />
+        <h2>Change your listing</h2>
+        <div className="in">
+          <EditForm
+            action={saveKitchen.bind(null, token)}
+            start={{
+              phone: k.phone,
+              dishes: k.dishes.map((d) => `${d.name} - ${d.price}`).join("\n"),
+              food: k.food,
+              handover: k.handover,
+              timing: k.timing,
+              lat: k.lat?.toString() ?? "",
+              lng: k.lng?.toString() ?? "",
+              showLocation: k.showLocation ? "on" : "",
+            }}
+          />
+        </div>
       </section>
-    </div>
+    </>
   );
 }
