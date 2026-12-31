@@ -41,10 +41,9 @@ export function Crumbs({ trail }: { trail: { name: string; path: string }[] }) {
   );
 }
 
-export function Photo({ kitchen: k, large }: { kitchen: Pick<KitchenCard, "id" | "name" | "photo">; large?: boolean }) {
-  const className = large ? "pic large" : "pic";
-  if (!k.photo) return large ? null : <div className={className}>No photo yet</div>;
-  return <img className={className} src={`/photo/${k.id}?v=${k.photo.version.getTime()}`} alt={`Food from ${k.name}`} loading={large ? "eager" : "lazy"} />;
+function Photo({ kitchen: k }: { kitchen: KitchenCard }) {
+  if (!k.photos.length) return <div className="pic">No photo yet</div>;
+  return <img className="pic" src={`/photo/${k.photos[0].id}`} alt={`Food from ${k.name}`} loading="lazy" />;
 }
 
 export const ratingText = (k: Pick<KitchenCard, "rating" | "reviews">) =>
@@ -73,6 +72,7 @@ function Row({ kitchen: k }: { kitchen: KitchenCard }) {
         <p className="g">
           {FOOD[k.food]} | {HANDOVER[k.handover]}
         </p>
+        {k.photos.length > 1 && <p className="g">{k.photos.length} photos</p>}
         {k.reviews > 0 && <p className="rate">{ratingText(k)}</p>}
         {k.km !== null && <p className="ok">About {k.km} km from you</p>}
       </div>

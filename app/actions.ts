@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { failed, FormError, readDishes, readKitchen, readText, text, typed, type FormState } from "@/lib/form";
 import { confirmPayment, orderAccess, orderListing, type Order } from "@/lib/payments";
 import { clear, getUser, hasAccess, requireAdmin, signInAdmin } from "@/lib/session";
+import { MAX_PHOTOS } from "@/lib/site";
 import { cleanPhone, slugify } from "@/lib/text";
 
 // ---------- Families: the token in their private link is the permission ----------
@@ -72,23 +73,47 @@ export async function saveKitchen(token: string, state: FormState, form: FormDat
   redirect(`/manage/${token}?saved=1`);
 }
 
-const MAX_PHOTO = 400_000;
+const MAX_BYTES = 400_000;
 
-export async function savePhoto(token: string, state: FormState, form: FormData): Promise<FormState> {
+/** Adds one photo. The browser calls it once for each photo, so many photos never make one big upload. */
+export async function addPhoto(token: string, form: FormData): Promise<{ error: string }> {
   try {
     const { id } = await kitchenFor(token);
     const file = form.get("photo");
     if (!(file instanceof File) || !file.size) throw new FormError("Please choose a photo.");
+    if ((await db.photo.count({ where: { kitchenId: id } })) >= MAX_PHOTOS) {
+      throw new FormError(`You can add up to ${MAX_PHOTOS} photos. Delete one to add another.`);
+    }
     const data = new Uint8Array(await file.arrayBuffer());
     // The browser shrinks every photo to a small JPEG first. Anything else is refused.
-    if (data.length > MAX_PHOTO || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) {
+    if (data.length > MAX_BYTES || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff) {
       throw new FormError("This photo could not be used. Please try another one.");
     }
-    await db.photo.upsert({ where: { kitchenId: id }, create: { kitchenId: id, data }, update: { data } });
+    await db.photo.create({ data: { kitchenId: id, data } });
+    return { error: "" };
   } catch (err) {
-    return failed(state, form, err);
+    if (err instanceof FormError) return { error: err.message };
+    console.error(err);
+    return { error: "The photo could not be saved. Please try again." };
   }
-  redirect(`/manage/${token}?saved=1`);
+}
+
+export async function setMainPhoto(token: string, photoId: number) {
+  const { id } = await kitchenFor(token);
+  const own = await db.photo.findFirst({ where: { id: photoId, kitchenId: id }, select: { id: true } });
+  if (own) {
+    await db.$transaction([
+      db.photo.updateMany({ where: { kitchenId: id }, data: { main: false } }),
+      db.photo.updateMany({ where: { id: photoId }, data: { main: true } }),
+    ]);
+  }
+  revalidatePath(`/manage/${token}`);
+}
+
+export async function deletePhoto(token: string, photoId: number) {
+  const { id } = await kitchenFor(token);
+  await db.photo.deleteMany({ where: { id: photoId, kitchenId: id } });
+  revalidatePath(`/manage/${token}`);
 }
 
 // ---------- Payments ----------

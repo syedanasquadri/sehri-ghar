@@ -10,6 +10,9 @@ import { kmBetween, readPoint } from "./text";
 
 const live = () => ({ status: "LIVE", paidUntil: { gt: new Date() } }) satisfies Prisma.KitchenWhereInput;
 
+/** The main photo first, then the oldest. */
+export const photoOrder = [{ main: "desc" }, { id: "asc" }] satisfies Prisma.PhotoOrderByWithRelationInput[];
+
 const card = {
   id: true,
   slug: true,
@@ -20,7 +23,7 @@ const card = {
   lat: true,
   lng: true,
   area: true,
-  photo: { select: { version: true } },
+  photos: { orderBy: photoOrder, select: { id: true } },
   dishes: { orderBy: { id: "asc" }, select: { id: true, name: true, price: true } },
   reviews: { select: { rating: true } },
 } satisfies Prisma.KitchenSelect;

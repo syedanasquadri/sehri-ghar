@@ -20,3 +20,6 @@ export const seasonEndText = SEASON_END.toLocaleDateString("en-IN", {
   year: "numeric",
   timeZone: "Asia/Kolkata",
 });
+
+/** How many photos a family can add. */
+export const MAX_PHOTOS = 10;
