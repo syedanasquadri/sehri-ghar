@@ -1,21 +1,12 @@
 "use client";
 
 import { useActionState, useId, useState } from "react";
-import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form";
-import { HANDOVER } from "@/lib/text";
+import { FOOD, HANDOVER } from "@/lib/text";
+import { LocationField, shrink, Submit } from "./client";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 type Values = Record<string, string>;
-
-export function Submit({ children, className = "btn" }: { children: React.ReactNode; className?: string }) {
-  const { pending } = useFormStatus();
-  return (
-    <button className={className} disabled={pending}>
-      {pending ? "Please wait..." : children}
-    </button>
-  );
-}
 
 type FieldProps = { name: string; label: string; hint?: string; values: Values } & React.InputHTMLAttributes<HTMLInputElement>;
 
@@ -30,47 +21,24 @@ function Field({ name, label, hint, values, ...input }: FieldProps) {
   );
 }
 
-function Choice({ name, legend, options, values }: { name: string; legend: string; options: [string, string][]; values: Values }) {
-  return (
-    <fieldset className="choice">
-      <legend>{legend}</legend>
-      {options.map(([value, label]) => (
-        <label key={value}>
-          <input type="radio" name={name} value={value} defaultChecked={values[name] === value} required />
-          <span>{label}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
+type PickProps = { name: string; label: string; first: string; options: [string | number, string][]; values: Values };
 
-function DishFields({ values }: { values: Values }) {
-  return (
-    <>
-      <Field name="dish" label="Dish name" values={values} required maxLength={60} placeholder="Khichdi kheema" />
-      <Field name="price" label="Price for one plate (₹)" values={values} required type="number" inputMode="numeric" min={10} max={5000} />
-      <Choice name="food" legend="Veg or non-veg?" values={values} options={[["veg", "Veg"], ["nonveg", "Non-veg"]]} />
-      <Field name="dishAbout" label="What comes with it? (optional)" values={values} maxLength={200} placeholder="With khatta and papad" />
-    </>
-  );
-}
-
-function KitchenFields({ values }: { values: Values }) {
+function Pick({ name, label, first, options, values }: PickProps) {
   const id = useId();
   return (
-    <>
-      <Choice name="handover" legend="How will customers get the food?" values={values} options={Object.entries(HANDOVER)} />
-      <div className="field">
-        <label htmlFor={id}>About your kitchen (optional)</label>
-        <textarea id={id} name="about" rows={3} maxLength={600} defaultValue={values.about} placeholder="Timing, how to order, what you are known for" />
-      </div>
-    </>
-  );
-}
-
-function FssaiField({ values }: { values: Values }) {
-  return (
-    <Field name="fssai" label="FSSAI number" values={values} inputMode="numeric" maxLength={20} placeholder="14 digits" hint="Needed before your listing goes live. If you don't have it yet, save now and add it later." />
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} name={name} required defaultValue={values[name] ?? ""}>
+        <option value="" disabled>
+          {first}
+        </option>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -81,10 +49,8 @@ function FssaiField({ values }: { values: Values }) {
 function Form({ action, start = {}, button, children }: { action: Action; start?: Values; button: string; children: (values: Values) => React.ReactNode }) {
   const [state, submit] = useActionState(action, { error: "", values: start, tries: 0 });
   return (
-    <form action={submit} className="form">
-      <div key={state.tries} className="form">
-        {children(state.values)}
-      </div>
+    <form action={submit} className="f">
+      <div key={state.tries}>{children(state.values)}</div>
       {state.error && (
         <p className="error" role="alert">
           {state.error}
@@ -95,34 +61,40 @@ function Form({ action, start = {}, button, children }: { action: Action; start?
   );
 }
 
-export function ListForm({ action, areas }: { action: Action; areas: { id: number; label: string }[] }) {
-  const areaId = useId();
+function KitchenFields({ values: v }: { values: Values }) {
+  const id = useId();
   return (
-    <Form action={action} button="List my food free">
+    <>
+      <Field name="phone" label="Phone / WhatsApp number" values={v} required type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={16} placeholder="10 digits" hint="Only customers who have paid can see it." />
+      <div className="field">
+        <label htmlFor={id}>Your dishes and prices</label>
+        <textarea id={id} name="dishes" rows={6} required defaultValue={v.dishes} placeholder={"Khichdi kheema - 80\nDal chawal - 50"} aria-describedby={`${id}-hint`} />
+        <small id={`${id}-hint`}>One dish on each line, with its price. Add as many as you like.</small>
+      </div>
+      <Pick name="food" label="Food type" first="Choose" options={Object.entries(FOOD)} values={v} />
+      <Pick name="handover" label="Pickup or delivery" first="Choose" options={Object.entries(HANDOVER)} values={v} />
+      <Field name="timing" label="Timing (optional)" values={v} maxLength={200} placeholder="Order before 10 pm. Pickup from 3:30 am." />
+      <LocationField lat={v.lat} lng={v.lng} />
+      <label className="tick">
+        {/* Ticked for a new form. After that, it keeps what the family chose. */}
+        <input type="checkbox" name="showLocation" defaultChecked={!("handover" in v) || v.showLocation === "on"} />
+        <span>
+          Customers who have paid can see my exact location on Google Maps. Remove the tick if you want to send it yourself when someone orders.
+        </span>
+      </label>
+    </>
+  );
+}
+
+export function ListForm({ action, areas, price }: { action: Action; areas: [number, string][]; price: number }) {
+  return (
+    <Form action={action} button={`Continue to pay ₹${price}`}>
       {(v) => (
         <>
-          <h2>Your kitchen</h2>
-          <Field name="name" label="Kitchen name" values={v} required maxLength={50} placeholder="Ayesha's Kitchen" />
-          <Field name="phone" label="WhatsApp number" values={v} required type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={16} placeholder="10 digits" hint="Customers message you here. We don't print it on the page." />
-          <div className="field">
-            <label htmlFor={areaId}>Your area</label>
-            <select id={areaId} name="areaId" required defaultValue={v.areaId ?? ""}>
-              <option value="" disabled>
-                Choose your area
-              </option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-            <small>We show only your area, never your address.</small>
-          </div>
+          <Field name="name" label="Kitchen name" values={v} required maxLength={60} placeholder="Ayesha's Kitchen" />
+          <Field name="ownerName" label="Your name" values={v} required maxLength={60} autoComplete="name" />
+          <Pick name="areaId" label="Area" first="Choose your area" options={areas} values={v} />
           <KitchenFields values={v} />
-          <FssaiField values={v} />
-          <h2>Your first dish</h2>
-          <p>You can add as many more as you like after this.</p>
-          <DishFields values={v} />
           <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         </>
       )}
@@ -130,21 +102,68 @@ export function ListForm({ action, areas }: { action: Action; areas: { id: numbe
   );
 }
 
-export function DishForm({ action, start, button }: { action: Action; start?: Values; button: string }) {
+export function EditForm({ action, start }: { action: Action; start: Values }) {
   return (
-    <Form action={action} start={start} button={button}>
-      {(v) => <DishFields values={v} />}
+    <Form action={action} start={start} button="Save changes">
+      {(v) => <KitchenFields values={v} />}
     </Form>
   );
 }
 
-export function KitchenForm({ action, start, needsFssai }: { action: Action; start: Values; needsFssai: boolean }) {
+export function PhotoForm({ action }: { action: Action }) {
+  const id = useId();
+  const [problem, setProblem] = useState("");
+  const [state, submit] = useActionState(
+    async (last: FormState, form: FormData) => {
+      setProblem("");
+      try {
+        const file = form.get("photo");
+        if (file instanceof File && file.size) form.set("photo", await shrink(file));
+      } catch {
+        setProblem("This photo could not be opened. Please try another one.");
+        return last;
+      }
+      return action(last, form);
+    },
+    { error: "", values: {}, tries: 0 },
+  );
+  const error = problem || state.error;
   return (
-    <Form action={action} start={start} button="Save kitchen">
+    <form action={submit} className="f">
+      <div className="field">
+        <label htmlFor={id}>Choose a photo of your food</label>
+        <input id={id} type="file" name="photo" accept="image/*" required />
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <Submit>Save photo</Submit>
+    </form>
+  );
+}
+
+const STARS: [number, string][] = [
+  [5, "5 - Very good"],
+  [4, "4 - Good"],
+  [3, "3 - Okay"],
+  [2, "2 - Not good"],
+  [1, "1 - Bad"],
+];
+
+export function ReviewForm({ action, start }: { action: Action; start: Values }) {
+  const id = useId();
+  return (
+    <Form action={action} start={start} button={start.text ? "Update my review" : "Post my review"}>
       {(v) => (
         <>
-          <KitchenFields values={v} />
-          {needsFssai && <FssaiField values={v} />}
+          <Pick name="rating" label="Rating" first="Choose a rating" options={STARS} values={v} />
+          <div className="field">
+            <label htmlFor={id}>Your review</label>
+            <textarea id={id} name="text" rows={3} required maxLength={500} defaultValue={v.text} />
+            <small>Your first name will show with it.</small>
+          </div>
         </>
       )}
     </Form>
@@ -156,14 +175,5 @@ export function LoginForm({ action }: { action: Action }) {
     <Form action={action} button="Sign in">
       {() => <Field name="password" label="Password" values={{}} type="password" autoComplete="current-password" required />}
     </Form>
-  );
-}
-
-export function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="btn plain" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-      {copied ? "Copied" : "Copy link"}
-    </button>
   );
 }

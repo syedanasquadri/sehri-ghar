@@ -1,12 +1,12 @@
 # SehriGhar
 
-A free listing site for home-cooked sehri. Families list their dishes, customers find them by area and order on WhatsApp.
+A plain directory of home kitchens. Families pay ₹299 to be listed. Customers pay ₹199 to see phone numbers, then call or WhatsApp the family.
 
-Built with Next.js (App Router), TypeScript, Prisma and PostgreSQL.
+Built with Next.js (App Router), TypeScript, Prisma and PostgreSQL. Payments by Razorpay, customer sign-in by Google.
 
 ## Run it on your computer
 
-You need Node 22 and a PostgreSQL database.
+You need Node 22 and a PostgreSQL database (Neon and Supabase have free ones).
 
 ```bash
 npm install
@@ -19,32 +19,42 @@ npm run dev
 
 Open http://localhost:3000. The admin page is at `/admin`.
 
-## Deploy on Vercel
+## Google sign-in
 
-1. Create a PostgreSQL database (Neon or Supabase) and copy its pooled connection string.
-2. Import this repo in Vercel and add every variable from `.env.example`. Set `NEXT_PUBLIC_SITE_URL` to your real domain.
-3. From your computer, with `DATABASE_URL` in `.env` set to the same database, run `npm run db:push` and `npm run db:seed`.
-4. Deploy. Then add the site in Google Search Console and submit `https://your-domain/sitemap.xml`.
+1. In [Google Cloud Console](https://console.cloud.google.com/), make a project and set up the consent screen. Ask only for name and email.
+2. Create an OAuth client of type "Web application" with these redirect addresses:
+   - `http://localhost:3000/auth/google/callback`
+   - `https://your-domain/auth/google/callback`
+3. Put the client ID and secret in `.env`.
+4. Before launch, change the app from "Testing" to "In production".
 
-## How it works
+## Razorpay
+
+1. Use the Test Mode keys first (they start with `rzp_test_`).
+2. In the dashboard, set Payment Capture to **automatic**. Payments that are not captured are sent back to the customer.
+3. Add a webhook to `https://your-domain/api/razorpay` for the event `payment.captured`. Put its secret in `RAZORPAY_WEBHOOK_SECRET`.
+4. Swap in the live keys when Razorpay approves the account.
+
+## Put it online
+
+The code is not tied to one host. On Netlify, import this repo, add every variable from `.env.example`, and set `NEXT_PUBLIC_SITE_URL` to the real address. Then, from your computer, run `npm run db:push` and `npm run db:seed` against the same database. After that, submit `https://your-domain/sitemap.xml` in Google Search Console.
+
+## Pages
 
 | Page | What it does |
 | --- | --- |
-| `/` | Kitchens taking orders, and all areas |
-| `/bangalore`, `/bangalore/rt-nagar` | City and area pages, the main pages for Google |
-| `/kitchen/[slug]` | A kitchen's full menu |
-| `/order/[slug]` | Opens WhatsApp with a ready message |
-| `/list` | A family lists its kitchen, free |
-| `/manage/[token]` | The family's private page to add and change dishes |
-| `/admin` | Approve, hide or delete kitchens, and add areas |
+| `/`, `/find` | Search by area, dish or distance |
+| `/bangalore/rt-nagar` | One page for each area, made for Google |
+| `/kitchen/[slug]` | Menu and reviews, and contact details for customers who have paid |
+| `/pay` | Google sign-in and the ₹199 payment |
+| `/list` | A family fills in its details |
+| `/manage/[token]` | The family's private page: pay ₹299, add a photo, change the menu |
+| `/admin` | Approve, hide or delete kitchens, delete reviews, add areas, see totals |
 
-- A new kitchen is hidden until an admin approves it, and it can't be approved without an FSSAI number.
-- Families have no password. Their private `/manage` link is the key. If they lose it, open the kitchen from `/admin` and send it again.
-- The WhatsApp number is never in the page. It appears only when someone taps the order button.
+## Rules worth knowing
 
-## What is done for SEO
-
-- Every page is sent from the server as full HTML, with its own title, description and canonical link.
-- Structured data: breadcrumbs, the list of kitchens in an area, and each kitchen's menu with prices.
-- `/sitemap.xml` updates itself. Areas with no kitchens are left out and marked `noindex` until they have food.
-- Each kitchen has its own share picture for WhatsApp.
+- **Prices** and the season's end date are in `lib/site.ts`. The date can also be set with `NEXT_PUBLIC_SEASON_END`.
+- **Phone numbers and exact places** come only from `getContact()` in `lib/queries.ts`. Call it only after `hasAccess()`.
+- **Payments** are marked as paid in one place, `markPaid()` in `lib/payments.ts`, and only after Razorpay's signature is checked. The browser and the webhook can both report the same payment safely.
+- **Distances** are rounded, so nobody can use them to find a home.
+- **Families** have no password. Their `/manage` link is the key. If they lose it, open the kitchen from `/admin` and send the link again.

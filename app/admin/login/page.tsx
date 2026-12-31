@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Admin sign in", robots: { index: fal
 
 export default function Login() {
   return (
-    <div className="wrap page narrow">
+    <>
       <h1>Admin sign in</h1>
       <LoginForm action={login} />
-    </div>
+    </>
   );
 }

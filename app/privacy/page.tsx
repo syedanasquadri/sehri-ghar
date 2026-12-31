@@ -1,38 +1,34 @@
 import type { Metadata } from "next";
-import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import Link from "next/link";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy and safety",
-  description: `What ${SITE_NAME} saves about a kitchen, what customers can see, and how to be removed.`,
+  title: "Privacy",
+  description: `What ${SITE_NAME} saves, who can see it, and how to remove it.`,
   alternates: { canonical: "/privacy" },
 };
 
 export default function Privacy() {
   return (
-    <div className="wrap page narrow">
-      <h1>Privacy and safety</h1>
-      <section>
-        <h2>If you list your kitchen</h2>
-        <p>We save your kitchen name, WhatsApp number, area, FSSAI number and dishes. We use them only to run your listing.</p>
-        <p>
-          Customers see your kitchen name, area, FSSAI number and dishes. They get your WhatsApp number when they tap the order button. We never ask for your address, so share it only with people who have ordered.
-        </p>
-      </section>
-      <section>
-        <h2>If you order food</h2>
-        <p>
-          You don't need an account, and we don't save your name or number. You talk to the family on WhatsApp and pay them directly. {SITE_NAME} does not cook, deliver or take payment.
-        </p>
-        <p>Tell the family about any allergy before you order.</p>
-      </section>
-      {CONTACT_EMAIL && (
-        <section>
-          <h2>Remove a listing or report a problem</h2>
-          <p>
-            Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-          </p>
-        </section>
-      )}
-    </div>
+    <>
+      <h1>Privacy</h1>
+      <h2>If you list your kitchen</h2>
+      <ul className="points">
+        <li>Everyone can see your kitchen name, area, dishes, prices, photo and reviews.</li>
+        <li>Only customers who have paid can see your name and phone number.</li>
+        <li>They can also see your exact location, unless you remove that tick on your form. Everyone else sees only an approximate distance.</li>
+      </ul>
+      <h2>If you are a customer</h2>
+      <ul className="points">
+        <li>We save your name and email from Google, your payment, and any review you write. Your first name shows with your review.</li>
+        <li>When you ask for kitchens near you, your location is kept in your own browser for one day. We use it only to work out distances.</li>
+      </ul>
+      <h2>Payments</h2>
+      <p>Razorpay handles all payments. We don't save your card or UPI details.</p>
+      <h2>Sharing and removal</h2>
+      <p>
+        We don&apos;t sell your details. To see, correct or remove them, <Link href="/contact">contact us</Link>.
+      </p>
+    </>
   );
 }

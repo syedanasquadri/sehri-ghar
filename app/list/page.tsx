@@ -1,22 +1,36 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { createListing } from "@/app/actions";
 import { ListForm } from "@/components/forms";
+import { Crumbs } from "@/components/ui";
 import { getAreas } from "@/lib/queries";
+import { LISTING_PRICE, seasonEndText, seasonOpen } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "List your home-cooked food free",
-  description: "Do you cook sehri at home? List as many dishes as you like for free. Customers near you message you on WhatsApp and pay you directly.",
+  title: "List your kitchen",
+  description: `Do you cook at home? List your kitchen for ₹${LISTING_PRICE}. Customers near you contact you directly. No commission.`,
   alternates: { canonical: "/list" },
 };
 
 export default async function ListPage() {
   const areas = await getAreas();
   return (
-    <div className="wrap page narrow">
-      <h1>List your home-cooked food free</h1>
-      <p className="lead">No fee and no commission. Customers message you on WhatsApp and pay you directly.</p>
-      <ListForm action={createListing} areas={areas.map((a) => ({ id: a.id, label: `${a.name}, ${a.city}` }))} />
-    </div>
+    <>
+      <Crumbs trail={[{ name: "List your kitchen", path: "/list" }]} />
+      <h1>List your kitchen</h1>
+      {seasonOpen() ? (
+        <>
+          <p>
+            One payment of ₹{LISTING_PRICE}. Your listing stays until {seasonEndText}. Customers contact you directly. No commission.
+          </p>
+          <ListForm action={createListing} price={LISTING_PRICE} areas={areas.map((a) => [a.id, `${a.name}, ${a.city}`])} />
+          <p className="g">
+            By listing you agree to the <Link href="/terms">terms and refund rules</Link>.
+          </p>
+        </>
+      ) : (
+        <p>Listing is closed for this season.</p>
+      )}
+    </>
   );
 }

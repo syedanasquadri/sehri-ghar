@@ -7,6 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Food {
+  VEG
+  NONVEG
+  BOTH
+}
+
 enum Handover {
   PICKUP
   DELIVERY
@@ -14,9 +20,15 @@ enum Handover {
 }
 
 enum Status {
-  PENDING
+  UNPAID // form filled in, ₹299 not paid yet
+  PENDING // paid, waiting for an admin to check it
   LIVE
   HIDDEN
+}
+
+enum PaymentKind {
+  LISTING // a family pays to be listed
+  ACCESS // a customer pays to see contacts
 }
 
 model Area {
@@ -31,21 +43,28 @@ model Area {
 }
 
 model Kitchen {
-  id           Int      @id @default(autoincrement())
-  slug         String   @unique // never changes, so shared links and Google results keep working
-  editToken    String   @unique // whoever has the /manage link can edit the kitchen
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique // never changes, so shared links and Google results keep working
+  editToken    String    @unique // whoever has the /manage link can edit the kitchen
   name         String
-  phone        String   @unique // 10 digits, never printed on a page
-  fssai        String?
+  ownerName    String
+  phone        String // 10 digits, shown only to customers who have paid
   areaId       Int
-  area         Area     @relation(fields: [areaId], references: [id])
-  about        String   @default("")
+  area         Area      @relation(fields: [areaId], references: [id])
+  food         Food
   handover     Handover
-  takingOrders Boolean  @default(true)
-  status       Status   @default(PENDING)
+  timing       String    @default("")
+  lat          Float?
+  lng          Float?
+  showLocation Boolean   @default(true) // false: paid customers see the distance but no directions
+  status       Status    @default(UNPAID)
+  paidUntil    DateTime?
   dishes       Dish[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  photo        Photo?
+  reviews      Review[]
+  payments     Payment[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@index([areaId, status])
 }
@@ -55,10 +74,54 @@ model Dish {
   kitchenId Int
   kitchen   Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
   name      String
-  about     String  @default("")
   price     Int
-  veg       Boolean
-  available Boolean @default(true)
 
   @@index([kitchenId])
+}
+
+/// Kept apart from Kitchen so lists never load the picture itself.
+model Photo {
+  kitchenId Int      @id
+  kitchen   Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  data      Bytes
+  version   DateTime @updatedAt
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  googleId    String    @unique
+  email       String
+  name        String
+  accessUntil DateTime?
+  reviews     Review[]
+  payments    Payment[]
+  createdAt   DateTime  @default(now())
+}
+
+model Payment {
+  id        Int         @id @default(autoincrement())
+  kind      PaymentKind
+  rupees    Int
+  orderId   String      @unique // Razorpay order
+  paymentId String? // Razorpay payment, set once it is paid
+  paidAt    DateTime?
+  until     DateTime // what this payment buys
+  kitchenId Int?
+  kitchen   Kitchen?    @relation(fields: [kitchenId], references: [id], onDelete: SetNull)
+  userId    Int?
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  kitchenId Int
+  kitchen   Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  text      String
+  createdAt DateTime @default(now())
+
+  @@unique([kitchenId, userId]) // one review per customer for each kitchen
 }
